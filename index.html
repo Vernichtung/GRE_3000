@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>《再要你命3000》乱序 1–600 记忆工坊 · Duo 萌趣升级版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+<div class="xp-toast" id="xpToast">⚡ +10 XP!</div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon" id="brandOwlBtn" title="点我打个招呼！">
+      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <ellipse cx="32" cy="37" rx="22" ry="20" fill="#78E028"/>
+        <path d="M14 23L10 11L23 18Z" fill="#58CC02"/>
+        <path d="M50 23L54 11L41 18Z" fill="#58CC02"/>
+        <circle cx="23" cy="31" r="9.5" fill="#FFFFFF"/>
+        <circle cx="41" cy="31" r="9.5" fill="#FFFFFF"/>
+        <circle cx="24" cy="31" r="4.8" fill="#131F24"/>
+        <circle cx="40" cy="31" r="4.8" fill="#131F24"/>
+        <circle cx="25.8" cy="29.2" r="1.7" fill="#FFFFFF"/>
+        <circle cx="41.8" cy="29.2" r="1.7" fill="#FFFFFF"/>
+        <path d="M28 38L32 45L36 38Z" fill="#FFC800" stroke="#E5A900" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>《再要你命3000》乱序 1–600 记忆工坊</h1>
+      <p>Q版萌趣动画 · 夜间护眼 · 韦氏词典直链</p>
+    </div>
+  </div>
+
+  <nav class="mode-tabs" id="modeTabs">
+    <button class="mode-tab active" data-mode="study" type="button">🎬 动画精学</button>
+    <button class="mode-tab" data-mode="quiz" type="button">🎮 看动画猜词</button>
+    <button class="mode-tab" data-mode="context" type="button">📚 语境检索</button>
+  </nav>
+
+  <div class="top-actions">
+    <div class="stat-pill streak-pill" title="今日学习连击">🔥 <span id="topStreakNum">1</span> 天</div>
+    <div class="stat-pill xp-pill" title="累计经验值">⚡ <span id="topXpNum">0</span> XP</div>
+    <div class="progress-pill"><span class="progress-dot"></span><span id="masteredCount">已掌握 0 / 600</span></div>
+    <button class="theme-toggle-btn" id="themeToggleBtn" type="button" title="一键切换夜间/日间模式 (快捷键 D)">
+      <span id="themeIcon">🌙</span><span id="themeLabel">夜间模式</span>
+    </button>
+    <button class="menu-btn" id="openDrawerBtn" type="button">词表 (600)</button>
+  </div>
+</header>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+<main class="layout" id="mainLayout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <div class="unit-tabs" id="unitTabs">
+        <button class="unit-btn active" data-unit="1" type="button">1–50</button>
+        <button class="unit-btn" data-unit="2" type="button">51–100</button>
+        <button class="unit-btn" data-unit="3" type="button">101–150</button>
+        <button class="unit-btn" data-unit="4" type="button">151–200</button>
+        <button class="unit-btn" data-unit="5" type="button">201–250</button>
+        <button class="unit-btn" data-unit="6" type="button">251–300</button>
+        <button class="unit-btn" data-unit="7" type="button">301–350</button>
+        <button class="unit-btn" data-unit="8" type="button">351–400</button>
+        <button class="unit-btn" data-unit="9" type="button">401–450</button>
+        <button class="unit-btn" data-unit="10" type="button">451–500</button>
+        <button class="unit-btn" data-unit="11" type="button">501–550</button>
+        <button class="unit-btn" data-unit="12" type="button">551–600</button>
+      </div>
+      <input type="text" id="searchInput" class="search-box" placeholder="搜全部600词或中文释义...">
+      <div class="filter-row" id="filterRow">
+        <button class="chip active" data-filter="all" type="button">全部</button>
+        <button class="chip" data-filter="root" type="button">词根词缀</button>
+        <button class="chip" data-filter="etym" type="button">词源故事</button>
+        <button class="chip" data-filter="logic" type="button">意象逻辑</button>
+        <button class="chip" data-filter="unmastered" type="button">未掌握</button>
+      </div>
+    </div>
+    <div class="word-list" id="wordList"></div>
+  </aside>
+
+  <!-- STUDY + QUIZ SHARED STAGE COLUMN -->
+  <section class="stage-col" id="stageCol">
+    <!-- Duo Q-Version Mascot Companion Bar -->
+    <div class="duo-companion-bar" id="duoCompanionBar">
+      <button class="mascot-avatar-btn" id="mascotBtn" type="button" title="戳一戳咕咕词宝，获取流行文化打气彩蛋！">
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <!-- Cute Wings -->
+          <ellipse cx="10" cy="40" rx="6" ry="11" transform="rotate(18 10 40)" fill="#46A302"/>
+          <ellipse cx="54" cy="40" rx="6" ry="11" transform="rotate(-18 54 40)" fill="#46A302"/>
+          <!-- Chibi Owl Body -->
+          <ellipse cx="32" cy="39" rx="22" ry="20" fill="#58CC02"/>
+          <ellipse cx="32" cy="44" rx="14" ry="12" fill="#A5ED6E"/>
+          <!-- Ear Tufts -->
+          <path d="M14 23L9 11L23 18Z" fill="#58CC02"/>
+          <path d="M50 23L55 11L41 18Z" fill="#58CC02"/>
+          <!-- Nightcap (visible in Dark Mode) -->
+          <g class="owl-nightcap">
+            <path d="M16 20C20 8 42 5 52 16L45 21C36 16 24 17 16 20Z" fill="#1CB0F6" stroke="#1899D6" stroke-width="1.8"/>
+            <circle cx="54" cy="17" r="4" fill="#FFC800"/>
+          </g>
+          <!-- Rosy Cheeks -->
+          <ellipse cx="16" cy="38" rx="4" ry="2.4" fill="#FF8DA1" opacity="0.72"/>
+          <ellipse cx="48" cy="38" rx="4" ry="2.4" fill="#FF8DA1" opacity="0.72"/>
+          <!-- Eyes -->
+          <g class="owl-eyes">
+            <circle cx="23" cy="30" r="9" fill="#FFFFFF"/>
+            <circle cx="41" cy="30" r="9" fill="#FFFFFF"/>
+            <circle cx="24" cy="30" r="4.6" fill="#131F24"/>
+            <circle cx="40" cy="30" r="4.6" fill="#131F24"/>
+            <circle cx="25.7" cy="28.3" r="1.7" fill="#FFFFFF"/>
+            <circle cx="41.7" cy="28.3" r="1.7" fill="#FFFFFF"/>
+          </g>
+          <!-- Cute Beak -->
+          <path d="M28 37L32 44L36 37Z" fill="#FFC800" stroke="#E5A900" stroke-width="1.5" stroke-linejoin="round"/>
+          <!-- Little Feet -->
+          <ellipse cx="24" cy="58" rx="4.5" ry="2.6" fill="#FF9600"/>
+          <ellipse cx="40" cy="58" rx="4.5" ry="2.6" fill="#FF9600"/>
+        </svg>
+      </button>
+      <div class="mascot-bubble">
+        <div class="mascot-name-row">
+          <span class="mascot-name">🦉 咕咕词宝 · Duo 陪学搭子</span>
+          <span class="mascot-tag" id="mascotTag">心流模式</span>
+        </div>
+        <div class="mascot-text" id="mascotText">哈喽！今天也要把 3000 词拿捏得死死的~ 点我随时掉落摸鱼打气彩蛋！</div>
+      </div>
+    </div>
+
+    <!-- Quiz HUD (visible only in Quiz mode) -->
+    <div class="quiz-hud hidden" id="quizHud">
+      <div class="hud-stats">
+        <div class="hud-stat">进度 <span id="qProgress">1 / 10</span></div>
+        <div class="hud-stat">得分 <span id="qScore">0</span></div>
+        <div class="hud-stat">🔥 连击 <span id="qStreak">0</span></div>
+        <div class="hud-stat">正确率 <span id="qAcc">--</span></div>
+      </div>
+      <div class="ctrl-group">
+        <div class="speed-seg" id="quizTypeSeg">
+          <button class="speed-btn active" data-qtype="choice" type="button">四选一</button>
+          <button class="speed-btn" data-qtype="spell" type="button">拼写挑战</button>
+        </div>
+        <div class="speed-seg" id="quizScopeSeg">
+          <button class="speed-btn active" data-qscope="10" type="button">10题</button>
+          <button class="speed-btn" data-qscope="50" type="button">本组50词</button>
+          <button class="speed-btn" data-qscope="unmastered" type="button">未掌握</button>
+        </div>
+        <button class="icon-btn" id="soundToggleBtn" type="button" title="答题音效">🔊 音效开</button>
+      </div>
+    </div>
+
+    <!-- Quiz Summary Card (shown when round finishes) -->
+    <div class="card quiz-summary hidden" id="quizSummaryCard">
+      <h2>🎉 本轮看动画猜词通关！</h2>
+      <p style="color:var(--text-muted);font-size:14px;font-weight:700;">视觉意象 + 主动提取 = 记忆暴击！</p>
+      <div class="summary-grid">
+        <div class="summary-stat"><div class="val" id="sumScore">0</div><div class="lbl">最终得分</div></div>
+        <div class="summary-stat"><div class="val" id="sumAcc">0%</div><div class="lbl">本轮正确率</div></div>
+        <div class="summary-stat"><div class="val" id="sumStreak">0</div><div class="lbl">最高连击</div></div>
+      </div>
+      <div class="ctrl-group" style="justify-content:center;margin-top:18px;">
+        <button class="btn primary" id="restartQuizBtn" type="button">🚀 再来一轮</button>
+        <button class="btn" id="retryWrongBtn" type="button">🔁 专攻本轮错题</button>
+        <button class="btn" id="backToStudyBtn" type="button">🎬 返回动画精学</button>
+      </div>
+    </div>
+
+    <!-- Main Animation Stage Card -->
+    <div class="card stage-card" id="mainStageCard">
+      <!-- Study Header -->
+      <div class="word-header" id="studyHeader">
+        <div class="word-title-group">
+          <span class="word-index-tag" id="wordIndexTag">#01 / 600</span>
+          <h2 class="word-main" id="wordMain">puerile</h2>
+          <span class="word-ipa" id="wordIpa">/ˈpjʊəraɪl/</span>
+          <span class="word-pos" id="wordPos">adj.</span>
+        </div>
+        <div class="header-right">
+          <span class="type-badge etym" id="typeBadge">词源故事</span>
+          <a class="mw-dict-btn" id="mwDictLink" href="https://www.merriam-webster.com/dictionary/puerile" target="_blank" rel="noopener noreferrer" title="在 Merriam-Webster 韦氏词典中检索当前单词">📖 M-W 词典 ↗</a>
+          <button class="icon-btn" id="speakBtn" type="button">🔊 朗读</button>
+          <button class="icon-btn" id="masterBtn" type="button">✓ 标记掌握</button>
+        </div>
+      </div>
+
+      <!-- Quiz Mystery Header -->
+      <div class="word-header hidden" id="quizHeader">
+        <div class="word-title-group">
+          <span class="word-index-tag" id="quizQNum">第 1 题</span>
+          <h2 class="word-main" id="quizMysteryWord">? ? ? ? ?</h2>
+          <span class="type-badge root" id="quizTypeHint">观察动画猜词</span>
+        </div>
+        <div class="header-right">
+          <button class="icon-btn" id="quizHintBtn" type="button">💡 提示线索 (0/2)</button>
+          <button class="icon-btn" id="quizReplayBtn" type="button">↻ 重播动画</button>
+        </div>
+      </div>
+
+      <div class="formula-strip" id="formulaStrip"></div>
+
+      <div class="canvas-wrap" id="canvasWrap">
+        <div class="phase-pills">
+          <span class="phase-pill active" id="pill1">1. 拆解引入</span>
+          <span class="phase-pill" id="pill2">2. 动态演绎</span>
+          <span class="phase-pill" id="pill3">3. 语义锚定</span>
+        </div>
+        <div class="timer-badge" id="timerBadge">0.0s / 7.5s</div>
+        <canvas id="animCanvas"></canvas>
+        <div class="subtitle-overlay" id="subtitleOverlay"></div>
+      </div>
+
+      <!-- Study Playback Controls -->
+      <div id="studyControlsWrap">
+        <div class="scrubber-row">
+          <input type="range" id="scrubber" class="scrubber" min="0" max="1000" value="0" aria-label="动画进度">
+        </div>
+        <div class="controls-bar">
+          <div class="ctrl-group">
+            <button class="btn" id="prevBtn" type="button">← 上一词</button>
+            <button class="btn primary" id="playPauseBtn" type="button">⏸ 暂停</button>
+            <button class="btn" id="replayBtn" type="button">↻ 重播</button>
+            <button class="btn" id="nextBtn" type="button">下一词 →</button>
+          </div>
+          <div class="ctrl-group">
+            <div class="speed-seg" id="speedSeg" title="单词时长：10s / 7.5s / 6s">
+              <button class="speed-btn" data-speed="0.75" type="button">10s</button>
+              <button class="speed-btn active" data-speed="1" type="button">7.5s</button>
+              <button class="speed-btn" data-speed="1.25" type="button">6s</button>
+            </div>
+            <label class="toggle-label">
+              <input type="checkbox" id="autoNextToggle" checked> 连续播下一词
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiz Answer Area -->
+      <div id="quizAnswerWrap" class="hidden">
+        <div class="quiz-options" id="quizOptions"></div>
+        <div class="spell-box hidden" id="spellBox">
+          <input type="text" id="spellInput" class="spell-input" placeholder="输入你猜到的英文单词，按 Enter 提交..." autocomplete="off" spellcheck="false">
+          <button class="btn primary" id="spellSubmitBtn" type="button">提交答案</button>
+        </div>
+        <div class="quiz-feedback hidden" id="quizFeedback">
+          <div class="quiz-fb-top">
+            <div class="quiz-fb-title" id="quizFbTitle"></div>
+            <div class="ctrl-group">
+              <a class="mw-dict-btn compact" id="quizFbMwLink" href="https://www.merriam-webster.com/dictionary/puerile" target="_blank" rel="noopener noreferrer">📖 M-W 词典 ↗</a>
+              <button class="icon-btn" id="quizFbSpeakBtn" type="button">🔊 朗读</button>
+              <button class="icon-btn" id="quizFbMasterBtn" type="button">✓ 标记掌握</button>
+              <button class="btn primary" id="quizNextBtn" type="button">下一题 →</button>
+            </div>
+          </div>
+          <div id="quizFbDetail" class="quiz-fb-detail"></div>
+          <div id="quizFbCtx" class="quiz-fb-ctx"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Study Info Cards -->
+    <div class="info-grid" id="studyInfoGrid">
+      <div class="card info-box">
+        <div class="info-label">📌 原表核心释义（《再要你命3000》乱序）</div>
+        <div class="meaning-text" id="meaningText"></div>
+      </div>
+      <div class="card info-box">
+        <div class="info-label">💡 一句话记忆锚点</div>
+        <div class="hook-text" id="hookText"></div>
+      </div>
+    </div>
+
+    <!-- Contextual Application Card (Study Mode) -->
+    <div class="card ctx-card" id="studyCtxCard">
+      <div class="ctx-head">
+        <div class="ctx-title-row">
+          <span class="ctx-title">📚 语境应用 (Contextual Application)</span>
+          <span class="ctx-sub">高亮定位词汇 · 搭配 Merriam-Webster 权威检索，稳固长期语感</span>
+        </div>
+        <div class="ctx-controls" id="ctxFilterRow">
+          <button class="chip active" data-reg="all" type="button">全部 (3)</button>
+          <button class="chip" data-reg="dict" type="button">词典例句</button>
+          <button class="chip" data-reg="journal" type="button">外刊评论</button>
+          <button class="chip" data-reg="fiction" type="button">小说叙事</button>
+          <button class="mini-btn" id="toggleZhBtn" type="button">👁 隐藏翻译自测</button>
+        </div>
+      </div>
+      <div class="ctx-list" id="wordCtxList"></div>
+    </div>
+
+    <div class="shortcuts-hint" id="shortcutsHint">
+      快捷键：<kbd>Space</kbd> 播放/暂停 · <kbd>←</kbd><kbd>→</kbd> 切换单词 · <kbd>R</kbd> 重播 · <kbd>D</kbd> 夜间模式（猜词模式可按 <kbd>1</kbd>-<kbd>4</kbd> 作答）
+    </div>
+  </section>
+
+  <!-- GLOBAL CONTEXT EXPLORER VIEW -->
+  <section class="stage-col hidden" id="contextExplorerCol">
+    <div class="card ctx-card">
+      <div class="ctx-head">
+        <div>
+          <div class="ctx-title">🔍 全库语境检索 (1800 条精选双语例句)</div>
+          <div class="ctx-sub" style="margin-top:3px;">支持按英文单词、短语或中文关键词检索全部 600 词例句，并可一键直达动画或 Merriam-Webster 词典</div>
+        </div>
+        <button class="mini-btn" id="expToggleZhBtn" type="button">👁 隐藏翻译自测</button>
+      </div>
+      <div class="explorer-bar">
+        <input type="text" id="expSearchInput" class="explorer-search" placeholder="输入英文词根/单词/短语或中文关键词（如 inflation、悬崖、drought、外交）...">
+        <div class="ctrl-group" id="expRegRow">
+          <button class="chip active" data-ereg="all" type="button">全部语境</button>
+          <button class="chip" data-ereg="dict" type="button">词典例句</button>
+          <button class="chip" data-ereg="journal" type="button">外刊评论</button>
+          <button class="chip" data-ereg="fiction" type="button">小说叙事</button>
+        </div>
+      </div>
+      <div id="expCountLabel" style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px;font-weight:800;"></div>
+      <div class="explorer-grid" id="expResultsGrid"></div>
+      <div style="text-align:center;margin-top:14px;"><button class="btn hidden" id="expLoadMoreBtn" type="button">加载更多例句</button></div>
+    </div>
+  </section>
+</main>
+
+<script src="words.js"></script>
+<script src="core.js"></script>
+<script src="scenes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
