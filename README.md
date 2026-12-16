@@ -1,46 +1,56 @@
-# GRE Vocabulary Memory Workshop
+# 词序 · GRE 词汇工坊
 
-A browser-based GRE vocabulary teaching tool with a Chinese interface. This source tree is a faithful extraction of `vocab3000_duo.html`. Despite the 3000 name, the supplied edition covers entries 1–600: 600 words, three bilingual contexts per word, and 600 canvas scenes.
+A Chinese-language GRE vocabulary app with 600 illustrated mnemonics, 1,800 bilingual examples, 120 sequential levels, and a word-building alchemy lab.
 
-## Run locally
+## Start the app
 
-Open `index.html` in a modern browser. No package installation, build step, server, or API key is required. Keep the files together and retain the script order in `index.html`.
+Open the standalone **词序_GRE词汇工坊.html** directly. The drawings, vocabulary, icons and interface are embedded in that file. To run the editable source, open `dist/index.html` (or `index.html` in the flat Desktop source folder). You can also start a local server from the source folder:
 
-The interface and vocabulary work without downloading application assets. Google Fonts are requested when available, with system font fallbacks. Dictionary links open Merriam-Webster, and pronunciation uses the browser's speech synthesis when available. Audio, voice availability, and local file storage behavior vary by browser.
-
-## Source map
-
-- `index.html` — page structure, controls, and script loading order.
-- `styles.css` — themes, layout, responsive styling, and visual effects.
-- `words.js` — the 600 vocabulary records, definitions, memory cues, and examples.
-- `core.js` — initial state, local storage, sound, animation utilities, and shared drawing functions.
-- `scenes.js` — the 600 word-specific Canvas animations.
-- `app.js` — rendering, study navigation, context explorer, quizzes, event handlers, and initialization.
-
-The scripts are classic scripts, not JavaScript modules: their shared top-level bindings and execution order reproduce the original page. Vocabulary and scenes are deliberately kept as JavaScript so the app can still be opened directly from disk.
-
-## How it works
-
-The study view filters words by unit, mastery, and search and plays a canvas mnemonic. The context explorer shows examples; the quiz supports selection and spelling exercises. The app uses browser speech synthesis, generated sound effects, a mascot, XP, and light/dark themes. Mastery, XP and theme are stored in `localStorage` under `vocab3000_mastered_600_v1`, `vocab3000_duo_stats_v1`, and `vocab3000_theme_v1`. Progress is local to the browser and origin; moving between file paths, a local server, or a deployed site may make previous progress unavailable. The extraction retains the original keys but does not migrate data.
-
-## Existing behavior and limitations
-
-This extraction preserves the original logic, including these limitations:
-
-- The displayed streak starts at 1; the supplied code does not calculate a daily streak.
-- Marking a word mastered again after unmarking it awards XP again.
-- When no unmastered words remain, the unmastered quiz falls back to all words.
-- The sound setting does not mute the `pop` sound effect.
-- Definitions, examples, mnemonic claims, and pronunciations are supplied content and have not been independently verified.
-
-## Git
-
-From this directory, create a repository and make the first commit:
-
-```sh
-git init
-git add .
-git commit -m "Add GRE vocabulary teaching tool source"
+```powershell
+node scripts/serve.cjs
 ```
 
-Then add your own remote and push according to your hosting provider's instructions. No remote or repository has been configured by this extraction. Before publishing, confirm you have the rights to the word list, examples, branding, and other supplied content. No license is asserted here because the original file did not identify one.
+Open the localhost address printed by the server. On the Desktop edition the app files sit alongside this README, so its entry point is `index.html`. Both editions use the same application files. Progress belongs to the current browser and site address.
+
+## Learn
+
+| Screen | What you can do |
+| --- | --- |
+| 今日学习 | Complete five questions and advance through their feedback to unlock the next level immediately. All 600 words appear in the numbered course. Revisit a completed level or practice its missed words separately. Unlocked levels, choices, hints, and feedback survive a reload. |
+| 动画词表 | Browse twelve groups of 50, replay an animated mnemonic and use 测测词义 to check your recall with optional sentence cues. A link such as `#study/485` opens that entry directly. |
+| 首页 | Resume the current course level or vocabulary word, see due reviews, or open any of the six learning modes. |
+| 自由练习 | Practice multiple choice or spelling, choose due words, reveal clues and retry missed questions. |
+| 互动工坊 | Match words to meanings, or assemble words from glossed parts. Assembly uses formulas whose parts reproduce the headword exactly. First attempts update the review schedule. |
+| 词源炼金 | Open a furnace, read the meaning, then drag or select ingredients in any order. All 371 eligible mnemonic recipes from the reference lab are included across twelve furnaces. A wrong mix returns incompatible ingredients with an explanation. A successful mix unlocks a memory card and animation. |
+| 例句检索 | Search across 1,800 bilingual examples and filter by register. Use 语境自测 to infer the meaning in a selected sentence, compare the answer, or jump to its animation. |
+
+Correct answers schedule reviews at intervals of 1, 3, 7, 14 and 30 days. An incorrect answer makes the word due today. The app tracks dated streaks, XP, and separately marked mastery.
+
+## Save a copy of your progress
+
+In **学习记录**, choose **导出备份** to download a JSON file. On another device or the hosted app, choose **导入备份**, check the displayed counts and confirm replacement. To bring existing progress from the updated Desktop project, export from its original browser and file path first.
+
+## Offline use
+
+On HTTPS or localhost, open the app online once to cache the interface and vocabulary. Animation units are saved as you visit them. Use **学习记录 → 下载全部离线动画** while online to make all 600 animations available for an offline session. A supported browser may also offer to install the app through its menu. Dictionary links need connectivity. Pronunciation depends on the voices provided by the browser or operating system.
+
+## Development and hosting
+
+The package uses plain HTML, CSS, JavaScript and Canvas. All application assets are local. There are no package dependencies or build tools.
+
+- `words.js` contains the vocabulary. `scenes.js` loads the twelve animation units in `scenes/`.
+- `acting.js` directs the 600 记忆动画 stories. The three numbered files supply individual scripts with timed positions, gestures, captions and effects. The landscape and prop illustrations live in `acting-worlds.js` and `acting-objects.js`. Learners can pause at each beat or switch to the original diagram.
+- `core.js` and `app.js` handle progress, drawing, navigation, free practice and search.
+- `lesson.js`, `activity.js`, `alchemy.js`, and `recall.js` implement the course, interactive games, synthesis recipes and contextual recall.
+- `studio-art.js`, the CSS files and `icons/` provide the visual design.
+- `progress.js` handles backups. `pwa.js`, `sw.js`, `sw-assets.js` and `manifest.webmanifest` handle installed and offline use.
+
+After editing app assets, regenerate the offline inventory and run the checks from the source folder with a recent Node.js version.
+
+```powershell
+node scripts/update-offline.cjs
+node --test tests/*.test.cjs
+node scripts/build-single.cjs "../词序_GRE词汇工坊.html"
+```
+
+For static hosting, upload the complete contents of `dist/`, including its subdirectories, with HTTPS enabled. Use the directory containing `index.html` as the site root. User progress is stored on each device.

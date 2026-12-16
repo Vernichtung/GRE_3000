@@ -39,7 +39,7 @@
     --subtitle-bg: rgba(19, 31, 36, 0.88);
     --subtitle-text: #FFFFFF;
     --hl-bg: #FFE2E2;
-    --hl-text: #D92626;
+    --hl-text: #AB2428;
     --hl-border: #FCA5A5;
     --kbd-bg: #FFFFFF;
     --kbd-border: #CBD5E1;
@@ -1476,3 +1476,81 @@
     .mascot-avatar-btn svg { width: 42px; height: 42px; }
     .stat-pill.xp-pill { display: none; }
   }
+
+/* Accessible controls and small-screen layout */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10000;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-strong);
+  border: 2px solid var(--duo-blue-dark);
+  transform: translateY(-160%);
+}
+.skip-link:focus { transform: translateY(0); }
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--duo-blue-dark);
+  outline-offset: 3px;
+}
+[data-theme="dark"] :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: #6bd1ff;
+}
+.brand-icon { padding: 0; }
+.word-select {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.review-status {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.review-status:empty { display: none; }
+@media (max-width: 700px) {
+  .topbar { position: relative; }
+  .layout { padding: 12px 12px 24px; }
+  .mode-tabs { max-width: 100%; overflow-x: auto; }
+  .mode-tab { flex: 0 0 auto; }
+  .speed-seg { flex-wrap: wrap; max-width: 100%; }
+  .mode-tab, .unit-btn, .chip, .speed-btn, .mini-btn { min-height: 40px; }
+  .sidebar { height: 100dvh; }
+  .word-item { min-height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+.brand-icon { border: 0; border-bottom: 4px solid var(--duo-green-dark); }
+/* Dark lettering meets contrast requirements on bright accent fills. */
+.mode-tab.active,
+.unit-btn.active,
+.chip.active,
+.word-item.active .word-num,
+.mastered-badge,
+.mw-mini-link:hover,
+.btn.primary,
+.icon-btn.mastered-on,
+.mw-dict-btn,
+.phase-pill.active,
+.speed-btn.active { color: #112B34; }
+
+/* Word labels are spans inside the accessible selection button. */
+.word-name, .word-short { display: block; }

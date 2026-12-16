@@ -1,0 +1,80 @@
+#alchemyView { --brew-ink:#283454; --brew-blue:#314777; --brew-cloud:#e1eaff; width:100%; max-width:1020px; margin:auto; gap:.65rem; color:var(--ink); }
+.alch-header,.alch-table { border:1px solid var(--rule); border-radius:22px; background:var(--panel); padding:clamp(16px,3.4vw,32px); }
+.alch-header { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; flex-wrap:wrap; }
+.alch-header h2, .alch-title h2, .alch-finish h2 { margin:0; font-size:clamp(1.45rem,3.4vw,2.1rem); line-height:1.3; color:var(--ink); }
+.alch-header p,.alch-shelf p,.alch-title p { margin:.35em 0; line-height:1.5; color:var(--subtle); }
+.alch-picker { flex:0 1 auto; }
+.alch-picker[open] { flex:1 0 100%; }
+.alch-picker summary { padding:10px 14px; min-height:44px; border-radius:13px; border:1px solid var(--rule); background:var(--accent-tint); font-size:.94rem; font-weight:700; cursor:pointer; }
+.alch-unit-grid { margin-top:9px; display:grid; grid-template-columns:repeat(4,1fr); gap:7px; }
+.alch-unit-grid .alch-button { text-align:left; }
+.alch-button small { display:block; color:var(--subtle); font-size:.78rem; font-weight:500; }
+.alch-button,.alch-reagent,.alch-slot.full { min-height:44px; color:var(--ink); border:1px solid var(--rule); border-bottom-width:3px; border-radius:12px; padding:9px 14px; background:var(--panel); font:inherit; font-weight:700; text-decoration:none; cursor:pointer; }
+.alch-button:hover,.alch-button[aria-pressed=true],.alch-slot.full:hover { background:var(--accent-tint); }
+.alch-button.primary { color:#fff; background:#435593; border-color:#2b3970; }
+.alch-hud,.alch-title,.alch-actions,.alch-reset,.alch-slots,.alch-equation { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.alch-hud { justify-content:space-between; flex-wrap:wrap; color:var(--subtle); font-size:.92rem; font-weight:750; }
+.alch-hud progress { flex:1; max-width:260px; height:9px; accent-color:#6974b0; }
+.alch-title { margin:18px 0; justify-content:space-between; }
+.alch-title h2 { overflow-wrap:anywhere; }
+.alch-bench { display:grid; grid-template-columns:minmax(210px,.9fr) minmax(270px,1.2fr); gap:clamp(14px,2vw,24px); align-items:stretch; }
+.alch-chamber { display:flex; flex-direction:column; justify-content:center; padding:14px; background:radial-gradient(ellipse at 50% 45%,#465784 0 20%,#303b62 72%); border-radius:22px; overflow:hidden; }
+.alch-kettle { position:relative; width:180px; height:130px; margin:4px auto 10px; }
+.alch-pot,.alch-rim,.alch-fire,.alch-eye,.alch-mouth,.alch-bubble,.alch-stars { position:absolute; display:block; }
+.alch-pot { width:116px; height:74px; left:32px; top:42px; border-radius:26% 26% 44% 44% / 28% 28% 58% 58%; border:3px solid #1d2544; background:linear-gradient(130deg,#a6bde0 0%,#738cb7 62%,#536ba0 100%); box-shadow:inset -7px -7px #53699b; }
+.alch-pot:before,.alch-pot:after { content:""; position:absolute; top:32px; width:16px; height:8px; border-radius:50%; background:#efa699; }
+.alch-pot:before {left:14px;} .alch-pot:after {right:14px;}
+.alch-eye { top:24px; left:28px; width:9px; height:13px; border-radius:50%; background:#1f2d4b; box-shadow:45px 0 #1f2d4b; }
+.alch-mouth { left:48px; top:33px; width:13px; height:8px; border:2px solid #202c47; border-top:0; border-radius:0 0 12px 12px; }
+.alch-rim { left:31px; top:35px; width:118px; height:24px; border:4px solid #536698; border-radius:50%; background:linear-gradient(165deg,#99f0cd,#66c9ba); box-shadow:inset 0 -4px #55ae9e,0 3px #364574; }
+.alch-fire { left:51px; bottom:5px; width:77px; height:15px; background:#ffbd79; border-radius:50%; box-shadow:0 0 17px #ffaf5e; }
+.alch-bubble { width:11px; height:11px; border:2px solid #abedd5; background:#79d4bc; border-radius:50%; bottom:91px; left:74px; animation:alch-rise 2.4s ease-out infinite both; }
+.alch-bubble.b { left:102px; width:8px; height:8px; animation-delay:-1.6s; }
+.alch-bubble.c { left:91px; width:6px; height:6px; animation-delay:-.8s; }
+.alch-stars { left:22px; top:31px; width:4px; height:4px; border-radius:50%; background:#ffdc96; box-shadow:137px 11px #ffdc96,12px 54px #fff7db,119px -19px #fff7db; }
+@keyframes alch-rise { 0% { opacity:0; transform:translateY(4px) scale(.7); } 30% {opacity:1;} 100% {opacity:0;transform:translate(4px,-26px) scale(1.05);} }
+[data-reaction=miss] .alch-pot { animation:alch-wiggle .35s ease-in-out; }
+[data-reaction=miss] .alch-rim {background:#dcb9e5;}
+@keyframes alch-wiggle { 25%{transform:rotate(-4deg);} 75%{transform:rotate(4deg);} }
+.alch-slots { justify-content:center; gap:5px; }
+.alch-slot { min-width:55px; min-height:37px; padding:7px 9px; display:inline-flex; align-items:center; justify-content:center; background:#ffffff16; border:1px dashed #bac9e5; border-radius:10px; color:#fff; font-weight:700; font-size:.9rem; }
+.alch-slot.full { background:#e9f8ed; border-color:#9dc4b1; color:var(--brew-ink); }
+.alch-shelf h3 { font-size:1.1rem; margin:0; }
+.alch-shelf p {font-size:.91rem; margin-bottom:10px;}
+.alch-reagents { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.alch-reagent { display:flex; flex-direction:column; align-items:flex-start; text-align:left; line-height:1.25; padding:8px; color:#254239; background:#eaf5e7; border-color:#b6ceb5; min-width:0; overflow-wrap:anywhere; }
+.alch-reagent[data-kind="前缀"] { color:#33395e; background:#e9edff; border-color:#b8c0e3; }
+.alch-reagent[data-kind="后缀"] { color:#563e36; background:#ffeadb; border-color:#e1bfaa; }
+.alch-reagent small { font-size:.73rem; font-weight:650; }
+.alch-reagent strong { font:750 1.24rem/1.4 var(--font-rounded); }
+.alch-reagent span { font-size:.84rem; font-weight:600; }
+.alch-reagent:disabled { opacity:.45; cursor:default; }
+.alch-reagent { touch-action:none; }
+.alch-reagent.dragging { box-shadow:0 0 0 3px #9cb1f1; }
+.alch-chamber.drop-over { box-shadow:inset 0 0 0 3px #a5ecc2; }
+.alch-hint,.alch-status { margin:10px 0; padding:10px 14px; border-radius:12px; background:var(--accent-tint); color:var(--ink); line-height:1.6; }
+.alch-status[data-tone=miss] { color:#583b2e; background:#ffe8cf; }
+.alch-status[data-tone=won] { color:#1e4c38; background:#dff0ce; }
+.alch-actions { margin-top:14px; }
+.alch-reset { justify-content:flex-end; margin-top:12px; color:var(--subtle); font-size:.86rem; }
+.alch-reset .alch-button { padding:5px 10px; border-width:1px; }
+.alch-reward { display:grid; grid-template-columns:minmax(200px,.9fr) minmax(0,1fr); gap:16px; animation:alch-reveal .38s ease-out; }
+@keyframes alch-reveal { from {opacity:.4;transform:translateY(8px) scale(.99);} to {opacity:1;transform:none;} }
+.alch-memory { align-self:start; border-radius:16px; padding:5px; background:#e7f4ea; border:2px solid #a0c5b1; }
+#alchScene { display:block; width:100%; aspect-ratio:600/330; }
+.alch-memory-copy h3 { font:750 clamp(1.55rem,3vw,2.15rem)/1.2 var(--font-rounded); overflow-wrap:anywhere; }
+.alch-memory-copy p { margin:6px 0; line-height:1.55; overflow-wrap:anywhere; }
+.alch-equation span { font-size:.88rem; background:var(--accent-tint); padding:4px 8px; border-radius:8px; }
+.alch-sr { position:absolute; height:1px; width:1px; overflow:hidden; clip-path:inset(50%); }
+@media(max-width:700px) {
+ .alch-bench,.alch-reward {grid-template-columns:1fr;}
+ .alch-chamber {padding:8px;}
+ .alch-kettle {height:112px; transform:scale(.85); transform-origin:center 45%;margin:-5px auto 4px;}
+ .alch-unit-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+ .alch-unit-grid .alch-button {padding:7px;font-size:.86rem;}
+ .alch-header {gap:8px;}
+ .alch-hud progress {order:3;flex:0 0 100%;max-width:none;}
+}
+@media(prefers-reduced-motion:reduce) {
+ .alch-bubble,.alch-reward,[data-reaction=miss] .alch-pot { animation:none; }
+}

@@ -1,36 +1,3 @@
-// ============================================================
-// Pop-Culture Duo Mascot Quips & XP System
-// ============================================================
-const MASCOT_QUIPS = {
-  poke: [
-    { tag: '摸鱼彩蛋', text: '🦉 别戳我肚皮啦！再背 5 个词就给你发一枚「卷王勋章」~' },
-    { tag: '多邻国梗', text: '💚 今天背了词，多邻国猫头鹰就会很欣慰地收起小锤子！' },
-    { tag: '心流 Buff', text: '⚡ 你已经进入「Zone（心流领域）」了，3000 词正在光速掉血！' },
-    { tag: '韦氏神器', text: '📖 拿不准同近义词？点一下蓝色的「M-W 词典」，直接召唤韦氏权威例句！' },
-    { tag: '二次元打气', text: '✨ 只要画面够抽象，记忆就够深刻！这就是视觉记忆的替身攻击！' }
-  ],
-  master: [
-    { tag: '击杀 +1', text: '🎉 漂亮！又一个 GRE 词被你稳稳收编，XP +10 已到账！' },
-    { tag: '丝滑连招', text: '🔥 这波操作太丝滑了！长期记忆槽 +1，离满级词霸更近一步！' },
-    { tag: '暴击掌握', text: '🏆 触发「过目不忘」暴击！这个词下次在阅读里见到就是老熟人啦~' }
-  ],
-  quizOk: [
-    { tag: '连击达成', text: '🔥 精准命中！这波看动画猜词直接拿捏，大脑多巴胺拉满！' },
-    { tag: '学霸时刻', text: '⚡ 稳得一批！XP +15 到手，连击火苗越烧越旺啦！' },
-    { tag: '视觉提取', text: '🎯 画面一闪就能秒选，这才是真正的「母语级」条件反射！' }
-  ],
-  quizBad: [
-    { tag: '别慌稳住', text: '💪 没事没事，错一次反而记得最牢！点下「M-W 词典」瞄一眼再战~' },
-    { tag: '蓄力反杀', text: '🛡️ 这词确实有点狡猾，已帮你记入错题本，待会儿专攻反杀它！' }
-  ],
-  darkOn: [
-    { tag: '夜猫模式', text: '🌙 深夜肝词模式启动！护眼 Buff 已加满，戴上睡帽陪你悄悄上分~' }
-  ],
-  darkOff: [
-    { tag: '元气日间', text: '☀️ 元气日间模式切换成功！阳光明媚，最适合刷一波词根动画啦~' }
-  ]
-};
-
 let xpToastTimer = null;
 function addXp(amount) {
   duoStats.xp += amount;
@@ -44,29 +11,16 @@ function addXp(amount) {
   }
 }
 
-function triggerMascot(category, animClass = 'anim-bounce') {
-  const pool = MASCOT_QUIPS[category] || MASCOT_QUIPS.poke;
-  const pick = pool[Math.floor(Math.random() * pool.length)];
-  if (el.mascotTag) el.mascotTag.textContent = pick.tag;
-  if (el.mascotText) el.mascotText.textContent = pick.text;
-  if (el.mascotBtn) {
-    el.mascotBtn.classList.remove('anim-bounce', 'anim-wiggle');
-    void el.mascotBtn.offsetWidth;
-    el.mascotBtn.classList.add(animClass);
-  }
-}
-
-function applyTheme(dark, notifyMascot = false) {
+function applyTheme(dark, notify = false) {
   isDarkMode = !!dark;
   document.documentElement.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
   try { localStorage.setItem(THEME_KEY, isDarkMode ? 'dark' : 'light'); } catch (e) {}
   if (el.themeIcon) el.themeIcon.textContent = isDarkMode ? '☀️' : '🌙';
   if (el.themeLabel) el.themeLabel.textContent = isDarkMode ? '日间模式' : '夜间模式';
-  if (notifyMascot) {
+  if (notify) {
     playSfx('pop');
-    triggerMascot(isDarkMode ? 'darkOn' : 'darkOff', 'anim-bounce');
   }
-  renderFrame();
+  if (state.mode === 'study' || (state.mode === 'quiz' && !quiz.finished)) renderFrame();
 }
 
 // ============================================================
@@ -84,6 +38,13 @@ function highlightTargetWord(sentence, word) {
   return safe.replace(re, '<mark class="ctx-hl">$1</mark>');
 }
 
+let noticeTimer;
+function notifyAction(message) {
+  clearTimeout(noticeTimer);
+  el.actionNotice.textContent = message;
+  noticeTimer = setTimeout(() => { el.actionNotice.textContent = ''; }, 3600);
+}
+
 function speakText(text) {
   try {
     if ('speechSynthesis' in window) {
@@ -91,9 +52,12 @@ function speakText(text) {
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'en-US';
       u.rate = 0.94;
+      u.onerror = event => {
+        if (event.error !== 'canceled' && event.error !== 'interrupted') notifyAction('朗读暂不可用，可对照音标或例句练习。');
+      };
       window.speechSynthesis.speak(u);
-    }
-  } catch (e) {}
+    } else notifyAction('此浏览器未提供朗读，可对照音标或例句练习。');
+  } catch { notifyAction('朗读暂不可用，可对照音标或例句练习。'); }
 }
 
 // ============================================================
@@ -101,9 +65,18 @@ function speakText(text) {
 // ============================================================
 const el = {
   mainLayout: document.getElementById('mainLayout'),
+  lessonView: document.getElementById('lessonView'),
+  homeDueCount: document.getElementById('homeDueCount'),
+  homeReviewDetail: document.getElementById('homeReviewDetail'),
+  homeReview: document.getElementById('homeReview'),
+  homeMastery: document.getElementById('homeMastery'),
+  unitLibrary: document.getElementById('unitLibrary'),
   sidebar: document.getElementById('sidebar'),
   stageCol: document.getElementById('stageCol'),
   contextExplorerCol: document.getElementById('contextExplorerCol'),
+  activityView: document.getElementById('activityView'),
+  alchemyView: document.getElementById('alchemyView'),
+  actionNotice: document.getElementById('actionNotice'),
   modeTabs: document.getElementById('modeTabs'),
   wordList: document.getElementById('wordList'),
   searchInput: document.getElementById('searchInput'),
@@ -116,9 +89,6 @@ const el = {
   themeIcon: document.getElementById('themeIcon'),
   themeLabel: document.getElementById('themeLabel'),
   brandOwlBtn: document.getElementById('brandOwlBtn'),
-  mascotBtn: document.getElementById('mascotBtn'),
-  mascotTag: document.getElementById('mascotTag'),
-  mascotText: document.getElementById('mascotText'),
   wordIndexTag: document.getElementById('wordIndexTag'),
   wordMain: document.getElementById('wordMain'),
   wordIpa: document.getElementById('wordIpa'),
@@ -163,6 +133,7 @@ const el = {
   quizMysteryWord: document.getElementById('quizMysteryWord'),
   quizTypeHint: document.getElementById('quizTypeHint'),
   quizHintBtn: document.getElementById('quizHintBtn'),
+  quizPlayPauseBtn: document.getElementById('quizPlayPauseBtn'),
   quizReplayBtn: document.getElementById('quizReplayBtn'),
   quizAnswerWrap: document.getElementById('quizAnswerWrap'),
   quizOptions: document.getElementById('quizOptions'),
@@ -183,6 +154,7 @@ const el = {
   qAcc: document.getElementById('qAcc'),
   quizTypeSeg: document.getElementById('quizTypeSeg'),
   quizScopeSeg: document.getElementById('quizScopeSeg'),
+  reviewStatus: document.getElementById('reviewStatus'),
   soundToggleBtn: document.getElementById('soundToggleBtn'),
   sumScore: document.getElementById('sumScore'),
   sumAcc: document.getElementById('sumAcc'),
@@ -204,6 +176,7 @@ const ctx = el.canvas.getContext('2d');
 let canvasW = 640, canvasH = 360;
 
 function resizeCanvas() {
+  if (state.mode !== 'study' && (state.mode !== 'quiz' || quiz.finished)) return;
   const rect = el.canvasWrap.getBoundingClientRect();
   if (rect.width < 10) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -244,13 +217,15 @@ function renderSidebar() {
     const isM = masteredSet.has(w.id);
     const mwUrl = getMerriamWebsterUrl(w.word);
     return `<div class="word-item ${isAct ? 'active' : ''}" data-id="${w.id}">
-      <div class="word-item-left">
-        <span class="word-num">${String(w.id).padStart(2, '0')}</span>
-        <div class="word-meta">
-          <div class="word-name">${escapeHtml(w.word)}</div>
-          <div class="word-short">${escapeHtml(w.meaning)}</div>
-        </div>
-      </div>
+      <button class="word-select" type="button" aria-pressed="${isAct}">
+        <span class="word-item-left">
+          <span class="word-num">${String(w.id).padStart(2, '0')}</span>
+          <span class="word-meta">
+            <span class="word-name">${escapeHtml(w.word)}</span>
+            <span class="word-short">${escapeHtml(w.meaning)}</span>
+          </span>
+        </span>
+      </button>
       <div class="word-item-right">
         <a class="mw-mini-link" href="${mwUrl}" target="_blank" rel="noopener noreferrer" title="在 Merriam-Webster 查询 ${escapeHtml(w.word)}" onclick="event.stopPropagation()">📖</a>
         ${isM ? '<span class="mastered-badge" title="已掌握">✓</span>' : ''}
@@ -313,19 +288,25 @@ function renderWordInfo() {
 // ============================================================
 // Global Context Explorer Rendering
 // ============================================================
-function renderContextExplorer() {
-  const q = state.expSearch.trim().toLowerCase();
-  const rows = [];
-  for (const w of WORDS) {
-    for (const c of w.contexts) {
-      if (state.expReg !== 'all' && c.reg !== state.expReg) continue;
-      if (q) {
-        const hay = `${w.word} ${w.meaning} ${c.en} ${c.zh} ${c.source}`.toLowerCase();
-        if (!hay.includes(q)) continue;
-      }
-      rows.push({ w, c });
-    }
+let contextIndex;
+let contextSearchCache;
+function matchingContexts(query, register) {
+  if (!contextIndex) {
+    contextIndex = WORDS.flatMap(w => w.contexts.map(c => ({
+      w, c, text: [w.word, w.meaning, c.en, c.zh, c.source].join(' ').toLowerCase()
+    })));
   }
+  if (!contextSearchCache || contextSearchCache.query !== query || contextSearchCache.register !== register) {
+    const rows = contextIndex.filter(({ c, text }) =>
+      (register === 'all' || c.reg === register) && (!query || text.includes(query)));
+    contextSearchCache = { query, register, rows };
+  }
+  return contextSearchCache.rows;
+}
+
+function renderContextExplorer(appendFrom = 0) {
+  const q = state.expSearch.trim().toLowerCase();
+  const rows = matchingContexts(q, state.expReg);
   el.expCountLabel.textContent = `共检索到 ${rows.length} 条语境例句（当前显示 ${Math.min(rows.length, state.expLimit)} 条）`;
   el.expToggleZhBtn.textContent = state.hideZh ? '👁 显示中文翻译' : '👁 隐藏翻译自测';
   if (!rows.length) {
@@ -333,9 +314,9 @@ function renderContextExplorer() {
     el.expLoadMoreBtn.classList.add('hidden');
     return;
   }
-  const shown = rows.slice(0, state.expLimit);
+  const shown = rows.slice(appendFrom, state.expLimit);
   el.expLoadMoreBtn.classList.toggle('hidden', rows.length <= state.expLimit);
-  el.expResultsGrid.innerHTML = shown.map(({ w, c }) => `
+  const html = shown.map(({ w, c }) => `
     <div class="ctx-item">
       <div class="ctx-item-top">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -345,13 +326,16 @@ function renderContextExplorer() {
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <a class="mini-btn" href="${getMerriamWebsterUrl(w.word)}" target="_blank" rel="noopener noreferrer" title="在 Merriam-Webster 查询 ${escapeHtml(w.word)}">📖 M-W ↗</a>
           <button class="mini-btn ctx-speak-btn" data-text="${escapeHtml(c.en)}" type="button">🔊 朗读</button>
-          <button class="mini-btn exp-jump-btn" data-id="${w.id}" type="button">▶ 看动画</button>
+          <button class="mini-btn context-recall" data-id="${w.id}" data-sample="${w.contexts.indexOf(c)}" type="button">语境自测</button>
+          <button class="mini-btn exp-jump-btn" data-id="${w.id}" type="button">看动画</button>
         </div>
       </div>
       <div class="ctx-en">${highlightTargetWord(c.en, w.word)}</div>
       <div class="ctx-zh ${state.hideZh ? 'masked' : ''}">${escapeHtml(c.zh)}</div>
     </div>
   `).join('');
+  if (appendFrom) el.expResultsGrid.insertAdjacentHTML('beforeend', html);
+  else el.expResultsGrid.innerHTML = html;
 }
 
 // ============================================================
@@ -373,10 +357,18 @@ function getCurrentWordObj() {
   return WORDS[state.currentIdx];
 }
 
+function renderReviewStatus(message = '') {
+  if (!el.reviewStatus) return;
+  const count = getDueReviewIndices().length;
+  el.reviewStatus.textContent = message || (count
+    ? `今日待复习 ${count} 词。答对后安排下一次复习，答错会留在待复习中。`
+    : '今日暂无待复习单词。完成练习后会自动安排复习。');
+}
+
 function startQuizRound(customIndices = null) {
   clearTimers();
   let pool = [];
-  if (customIndices && customIndices.length) {
+  if (customIndices !== null) {
     pool = shuffle(customIndices);
   } else {
     let indices = WORDS.map((_, i) => i);
@@ -384,11 +376,12 @@ function startQuizRound(customIndices = null) {
       const lo = (state.unit - 1) * 50 + 1, hi = state.unit * 50;
       indices = indices.filter(i => WORDS[i].id >= lo && WORDS[i].id <= hi);
     } else if (quiz.scope === 'unmastered') {
-      const unm = indices.filter(i => !masteredSet.has(WORDS[i].id));
-      indices = unm.length > 0 ? unm : indices;
+      indices = indices.filter(i => !masteredSet.has(WORDS[i].id));
+    } else if (quiz.scope === 'due') {
+      indices = getDueReviewIndices();
     }
     pool = shuffle(indices);
-    if (quiz.scope === '10') pool = pool.slice(0, 10);
+    if (quiz.scope === '10' || quiz.scope === 'due') pool = pool.slice(0, 10);
   }
   quiz.queue = pool;
   quiz.qIdx = 0;
@@ -399,6 +392,17 @@ function startQuizRound(customIndices = null) {
   quiz.wrongIds = [];
   quiz.finished = false;
   el.quizSummaryCard.classList.add('hidden');
+  renderReviewStatus();
+  if (!pool.length) {
+    quiz.finished = true;
+    state.isPlaying = false;
+    el.mainStageCard.classList.add('hidden');
+    updateQuizHud();
+    renderReviewStatus(quiz.scope === 'unmastered'
+      ? '所有单词都已标记掌握。可选择其他练习范围。'
+      : '今日没有待复习单词。先完成一轮练习，稍后再来复习。');
+    return;
+  }
   el.mainStageCard.classList.remove('hidden');
   loadQuizQuestion();
 }
@@ -437,7 +441,7 @@ function loadQuizQuestion() {
             <div class="opt-ipa">${escapeHtml(opt.ipa)}</div>
           </div>
         </div>
-        <span style="font-size:12px;color:var(--text-muted);font-weight:800;">${escapeHtml(opt.pos)}</span>
+        <span class="opt-pos">${escapeHtml(opt.pos)}</span>
       </button>
     `).join('');
   } else {
@@ -450,8 +454,14 @@ function loadQuizQuestion() {
   }
 
   updateQuizHud();
-  resizeCanvas();
-  startPlayback();
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    state.elapsed = BASE_DURATION * 0.52;
+    pausePlayback();
+    resizeCanvas();
+  } else {
+    resizeCanvas();
+    startPlayback();
+  }
 }
 
 function updateQuizHud() {
@@ -463,9 +473,13 @@ function updateQuizHud() {
 }
 
 function revealQuizAnswer(isCorrect, chosenId = null) {
-  if (quiz.revealed) return;
+  if (quiz.revealed || quiz.finished || !quiz.queue.length) return;
   quiz.revealed = true;
   const target = getCurrentWordObj();
+  const review = recordReviewAnswer(target.id, isCorrect);
+  recordStudyActivity();
+  if (el.topStreakNum) el.topStreakNum.textContent = visibleStudyStreak();
+  renderReviewStatus();
 
   if (isCorrect) {
     quiz.correctCount++;
@@ -476,12 +490,10 @@ function revealQuizAnswer(isCorrect, chosenId = null) {
     playSfx('ok');
     addXp(15);
     launchConfetti(36);
-    triggerMascot('quizOk', 'anim-bounce');
   } else {
     quiz.streak = 0;
     if (!quiz.wrongIds.includes(quiz.queue[quiz.qIdx])) quiz.wrongIds.push(quiz.queue[quiz.qIdx]);
     playSfx('bad');
-    triggerMascot('quizBad', 'anim-wiggle');
   }
 
   el.quizMysteryWord.textContent = `${target.word} ${target.ipa}`;
@@ -501,10 +513,12 @@ function revealQuizAnswer(isCorrect, chosenId = null) {
   }
 
   el.quizFeedback.className = `quiz-feedback ${isCorrect ? 'ok' : 'bad'}`;
-  el.quizFbTitle.textContent = isCorrect
-    ? `✅ 回答正确！${target.word} — ${target.hook}`
-    : `❌ 正确答案是「${target.word}」— ${target.hook}`;
-  el.quizFbDetail.textContent = `原表释义：${target.meaning}`;
+  el.quizFbTitle.textContent = isCorrect ? `答对了 · ${target.word}` : `正确答案是 ${target.word}`;
+  const chosen = !isCorrect && WORDS.find(word => word.id === chosenId);
+  const comparison = chosen ? `你选的 ${chosen.word} 表示「${chosen.meaning}」。`
+    : !isCorrect && quiz.type === 'spell' ? `你的拼写：${el.spellInput.value.trim()}。` : '';
+  el.quizFbDetail.textContent = [comparison, `${target.word}：${target.meaning}`, target.hook,
+    isCorrect ? `下次复习：${review.due}。` : '已加入今天的复习，可在本轮结束后重练。'].filter(Boolean).join('\n');
   const sampleCtx = target.contexts[0];
   el.quizFbCtx.innerHTML = `<span class="reg-badge ${sampleCtx.reg}" style="margin-right:6px;">${escapeHtml(sampleCtx.source)}</span>${highlightTargetWord(sampleCtx.en, target.word)}<div style="color:var(--text-muted);margin-top:4px;font-size:12.5px;">${escapeHtml(sampleCtx.zh)}</div>`;
 
@@ -524,8 +538,10 @@ function revealQuizAnswer(isCorrect, chosenId = null) {
 }
 
 function showQuizSummary() {
+  if (quiz.finished) return;
   clearTimers();
   quiz.finished = true;
+  state.isPlaying = false;
   playSfx('win');
   launchConfetti(80);
   addXp(30);
@@ -541,41 +557,83 @@ function showQuizSummary() {
 // ============================================================
 // Animation Loop & Frame Rendering
 // ============================================================
+let sceneView = 'acting';
+const beatButtons = [el.pill1,el.pill2,el.pill3];
+beatButtons.forEach((button,i) => button.addEventListener('click', () => {
+  pausePlayback();
+  state.elapsed = [.12,.54,.96][i]*BASE_DURATION;
+  renderFrame();
+}));
+const sceneSwitch = document.getElementById('sceneSwitch');
+sceneSwitch.addEventListener('click', event => {
+  const choice = event.target.closest('button[data-scene-view]');
+  if (!choice || choice.dataset.sceneView === sceneView) return;
+  sceneView = choice.dataset.sceneView;
+  sceneSwitch.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === choice)));
+  state.elapsed = 0;
+  renderFrame();
+  if (!mnemonicReducedMotion) startPlayback();
+});
+
 function renderFrame() {
+  if (state.mode !== 'study' && state.mode !== 'quiz') return;
+  if (state.mode === 'quiz' && quiz.finished) return;
   const w = getCurrentWordObj();
   if (!w) return;
+  const acting = sceneView === 'acting';
+  const sceneStatus = acting ? 'ready' : ensureScene(w);
+  // Hold the animation clock until the drawings are available, even on a slow connection.
+  if (sceneStatus === 'loading') state.lastTs = null;
   const t = clamp01(state.elapsed / BASE_DURATION);
 
-  drawBgGrid(ctx, canvasW, canvasH, w.type);
-  const sceneFn = SCENES[w.word];
-  if (sceneFn) {
+  if (acting) {
+    drawPerformance(ctx, canvasW, canvasH, w, t);
+  } else {
+    drawBgGrid(ctx, canvasW, canvasH, w.type, t);
+    const fit = Math.min(canvasW / 560, canvasH / 306);
     ctx.save();
-    sceneFn(ctx, canvasW, canvasH, t);
+    ctx.translate((canvasW-600*fit)/2,(canvasH-330*fit)/2);
+    ctx.scale(fit,fit);
+    SCENES[w.word]?.(ctx, 600, 330, t);
     ctx.restore();
   }
 
-  const phase = t < 0.30 ? 0 : (t < 0.72 ? 1 : 2);
-  el.pill1.classList.toggle('active', phase === 0);
-  el.pill2.classList.toggle('active', phase === 1);
-  el.pill3.classList.toggle('active', phase === 2);
+  const phase = t < (acting ? .19 : .30) ? 0 : (t < (acting ? .68 : .72) ? 1 : 2);
+  if (renderFrame.lastPhase !== phase) {
+    beatButtons.forEach((b,i) => {
+      b.classList.toggle('active',i === phase);
+      b.setAttribute('aria-pressed',String(i === phase));
+    });
+    renderFrame.lastPhase = phase;
+  }
 
-  if (state.mode === 'quiz' && !quiz.revealed) {
+  let subtitle;
+  if (sceneStatus === 'loading') {
+    subtitle = '正在载入动画…';
+  } else if (sceneStatus === 'unavailable') {
+    subtitle = state.mode === 'quiz' && !quiz.revealed
+      ? `动画暂不可用。请根据释义作答：${w.meaning}`
+      : `动画暂不可用。${w.steps[phase]}`;
+  } else if (state.mode === 'quiz' && !quiz.revealed) {
     if (quiz.hintLevel === 0) {
-      el.subtitleOverlay.textContent = '🎬 仔细观察动画中的动作与意象，猜猜这是哪个单词？（可点右上角“提示线索”）';
+      subtitle = acting ? actingCards.get(w.word).beats[Math.min(1,phase)] : '仔细观察画面，猜猜这是哪个单词？';
     } else if (quiz.hintLevel === 1) {
-      el.subtitleOverlay.textContent = `💡 线索 1（逻辑公式）：${w.formula.slice(0, -1).join(' ')} ?`;
+      subtitle = `💡 线索 1（逻辑公式）：${w.formula.slice(0, -1).join(' ')} ?`;
     } else {
       const first = w.word[0], last = w.word[w.word.length - 1];
-      el.subtitleOverlay.textContent = `💡 线索 2：首字母「${first.toUpperCase()}」，尾字母「${last}」，共 ${w.word.length} 个字符 · ${w.steps[1]}`;
+      subtitle = `💡 线索 2：首字母「${first.toUpperCase()}」，尾字母「${last}」，共 ${w.word.length} 个字符 · ${w.steps[1]}`;
     }
   } else {
-    el.subtitleOverlay.textContent = w.steps[phase];
+    subtitle = acting ? actingCards.get(w.word).beats[phase] : w.steps[phase];
   }
+  if (el.subtitleOverlay.textContent !== subtitle) el.subtitleOverlay.textContent = subtitle;
 
   const totalReal = BASE_DURATION / state.speed;
   const curReal = state.elapsed / state.speed;
-  el.timerBadge.textContent = `${curReal.toFixed(1)}s / ${totalReal.toFixed(1)}s`;
-  el.scrubber.value = Math.round(t * 1000);
+  const timerText = `${curReal.toFixed(1)}s / ${totalReal.toFixed(1)}s`;
+  if (el.timerBadge.textContent !== timerText) el.timerBadge.textContent = timerText;
+  const progress = Math.round(t * 100) * 10;
+  if (Number(el.scrubber.value) !== progress) el.scrubber.value = progress;
 }
 
 function clearTimers() {
@@ -630,42 +688,167 @@ function pausePlayback() {
 
 function updatePlayBtn() {
   el.playPauseBtn.textContent = state.isPlaying ? '⏸ 暂停' : '▶ 播放';
+  el.quizPlayPauseBtn.textContent = state.isPlaying ? '暂停动画' : '播放动画';
+}
+
+const STUDY_POSITION_KEY = 'vocab3000_study_word_v1';
+const modeNames = ['home', 'lesson', 'study', 'quiz', 'context', 'activity', 'alchemy'];
+
+function updateAddress(mode, index, replace = false) {
+  if (!window.location || !window.history) return;
+  const hash = mode === 'study' ? '#study/' + WORDS[index].id : '#' + mode;
+  if (window.location.hash === hash) return;
+  // Some browsers prohibit History API writes for local files.
+  try { window.history[replace ? 'replaceState' : 'pushState'](null, '', hash); } catch {}
+}
+
+function openAddress() {
+  const hash = window.location?.hash || '#home';
+  if (hash === '#mainLayout') return;
+  const match = /^#(home|lesson|study|quiz|context|activity|alchemy)(?:\/(\d+))?$/.exec(hash);
+  const mode = match ? match[1] : 'home';
+  let index = null;
+  if (mode === 'study' && match[2]) {
+    const found = WORDS.findIndex(word => word.id === Number(match[2]));
+    if (found >= 0) index = found;
+  }
+  switchMode(mode, index, true);
 }
 
 function selectWord(idx, autoPlay = true) {
   clearTimers();
   state.currentIdx = (idx + WORDS.length) % WORDS.length;
+  if (state.mode === 'study') updateAddress('study', state.currentIdx, true);
+  try { localStorage.setItem(STUDY_POSITION_KEY, String(WORDS[state.currentIdx].id)); } catch {}
   const targetUnit = Math.ceil(WORDS[state.currentIdx].id / 50);
   if (state.unit !== targetUnit) {
     state.unit = targetUnit;
     el.unitTabs.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.unit) === state.unit));
   }
-  state.elapsed = 0;
+  state.elapsed = mnemonicReducedMotion ? BASE_DURATION*.54 : 0;
   renderWordInfo();
   renderSidebar();
   const activeNode = el.wordList.querySelector('.word-item.active');
   if (activeNode) activeNode.scrollIntoView({ block: 'nearest' });
   renderFrame();
-  if (autoPlay) startPlayback();
-  else updatePlayBtn();
+  if (autoPlay && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) startPlayback();
+  else pausePlayback();
 }
 
 // ============================================================
 // Mode Switching
 // ============================================================
-function switchMode(newMode) {
-  clearTimers();
+function renderLearningOverview() {
+  window.studioArt?.refreshCalendar();
+  const due = getDueReviewIndices();
+  const today = localDateKey();
+  const nextDue = Object.values(reviewData.words).map(record => record?.due)
+    .filter(date => typeof date === 'string' && date > today).sort()[0];
+  el.homeDueCount.textContent = String(due.length);
+  el.homeReviewDetail.textContent = due.length
+    ? due.slice(0, 3).map(index => WORDS[index].word).join(' · ') + (due.length > 3 ? ' 等' : '')
+    : nextDue ? `下次复习：${nextDue}。` : '完成练习后，这里会显示单词的复习日期。';
+  el.homeReview.hidden = due.length === 0;
+  const mastery = `已掌握 ${masteredSet.size} / ${WORDS.length}`;
+  el.homeMastery.textContent = mastery;
+  el.masteredCount.textContent = mastery;
+
+  // Only mastery changes the unit cards; avoid rebuilding them on each answer.
+  const signature = [...masteredSet].join(',');
+  if (renderLearningOverview.mastery === signature) return;
+  renderLearningOverview.mastery = signature;
+  const units = [];
+  for (let start = 0; start < WORDS.length; start += 50) {
+    const words = WORDS.slice(start, start + 50);
+    const first = words[0], last = words[words.length - 1];
+    const mastered = words.filter(w => masteredSet.has(w.id)).length;
+    units.push(`<button type="button" class="library-unit" data-lesson-unit="${start / 50 + 1}">
+      <span class="unit-cover" aria-hidden="true"></span>
+      <span class="unit-top"><strong>第 ${start / 50 + 1} 组</strong><span>${first.id}–${last.id}</span></span>
+      <span class="unit-sample" lang="en">${escapeHtml(first.word)} … ${escapeHtml(last.word)}</span>
+      <span class="unit-meter" aria-hidden="true"><i style="width:${100 * mastered / words.length}%"></i></span>
+      <span class="unit-caption">已掌握 ${mastered} / ${words.length}</span></button>`);
+  }
+  el.unitLibrary.innerHTML = units.join('');
+}
+
+const homeView = document.getElementById('homeView');
+function renderFrontPage() {
+  const node = id => document.getElementById(id);
+  const course = window.dailyLesson.overview(), due = getDueReviewIndices();
+  const complete = course.done === course.total;
+  node('frontMastery').textContent = `已掌握 ${masteredSet.size} / ${WORDS.length} 词`;
+  el.masteredCount.textContent = `已掌握 ${masteredSet.size} / ${WORDS.length}`;
+  node('frontCourse').textContent = complete ? '全部 120 关已完成' : course.question
+    ? `${course.current ? '第 '+course.current+' 关' : '续学课程'} · 第 ${course.question} 题`
+    : `今日学习 · 第 ${course.done+1} 关`;
+  node('frontContinue').textContent = complete ? '浏览闯关路线 →' : course.question ? '接着上次学 →' : '开始今日学习 →';
+  node('frontReview').hidden = !due.length;
+  node('frontReview').textContent = `复习 ${due.length} 个到期词 →`;
+  let saved = false;
+  try { saved = Number(localStorage.getItem(STUDY_POSITION_KEY)) === WORDS[state.currentIdx].id; } catch {}
+  const feature = saved ? WORDS[state.currentIdx] : WORDS.find(w => w.word === 'vigorous');
+  node('frontFeature').textContent = saved ? '继续看记忆动画' : '记忆动画';
+  node('frontWord').textContent = feature.word;
+  node('frontPreview').setAttribute('href','#study/'+feature.id);
+  const canvas = node('frontScene');
+  drawPerformance(canvas.getContext('2d'), canvas.width, canvas.height, feature, .91);
+}
+homeView.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const [mode,id] = link.getAttribute('href').slice(1).split('/');
+  if (link.id === 'frontReview') quiz.scope = 'due';
+  else if (link.id === 'frontPreview' && sceneView !== 'acting') {
+    sceneView = 'acting';
+    sceneSwitch.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.sceneView === sceneView)));
+  }
+  else if (mode === 'quiz' && quiz.scope === 'due') quiz.scope = '10';
+  switchMode(mode, id ? WORDS.findIndex(w => w.id === Number(id)) : null);
+  el.mainLayout.focus(); window.scrollTo?.(0,0);
+});
+document.getElementById('frontContinue').addEventListener('click', () => {
+  const complete = window.dailyLesson.overview().done === window.dailyLesson.overview().total;
+  switchMode('lesson');
+  if (!complete) window.dailyLesson.start();
+  else el.mainLayout.focus();
+  window.scrollTo?.(0,0);
+});
+
+function switchMode(newMode, target = null, replaceAddress = false) {
+  if (!modeNames.includes(newMode)) return;
+  if (state.mode === 'alchemy' && newMode !== 'alchemy') window.vocabAlchemy.close();
+  window.recallPractice?.close();
+  pausePlayback();
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   state.mode = newMode;
-  el.modeTabs.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === newMode));
+  updateAddress(newMode, Number.isInteger(target) ? target : state.currentIdx, replaceAddress);
+  el.modeTabs.querySelectorAll('.mode-tab').forEach(b => {
+    const active = b.dataset.mode === newMode;
+    b.classList.toggle('active', active);
+    if (active) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   closeDrawer();
-
+  homeView.classList.toggle('hidden',newMode !== 'home');
+  if (newMode === 'home') renderFrontPage();
+  const isLesson = newMode === 'lesson';
+  el.lessonView.classList.toggle('hidden', !isLesson);
+  el.mainLayout.classList.toggle('full-width', newMode !== 'study');
+  el.sidebar.classList.toggle('hidden-mode', newMode !== 'study');
+  el.openDrawerBtn.style.display = newMode === 'study' ? '' : 'none';
+  el.stageCol.classList.toggle('hidden', newMode !== 'study' && newMode !== 'quiz');
+  el.contextExplorerCol.classList.toggle('hidden', newMode !== 'context');
+  el.activityView.classList.toggle('hidden', newMode !== 'activity');
+  el.alchemyView.classList.toggle('hidden', newMode !== 'alchemy');
+  if (newMode === 'alchemy') window.vocabAlchemy.open();
+  if (newMode === 'activity') window.wordLab.open();
+  if (isLesson) {
+    renderLearningOverview();
+    window.dailyLesson.refresh();
+  }
   if (newMode === 'study') {
-    el.mainLayout.classList.remove('full-width');
-    el.sidebar.classList.remove('hidden-mode');
-    el.openDrawerBtn.style.display = '';
-    el.stageCol.classList.remove('hidden');
-    el.contextExplorerCol.classList.add('hidden');
-
     el.quizHud.classList.add('hidden');
     el.quizSummaryCard.classList.add('hidden');
     el.mainStageCard.classList.remove('hidden');
@@ -677,18 +860,14 @@ function switchMode(newMode) {
     el.studyInfoGrid.classList.remove('hidden');
     el.studyCtxCard.classList.remove('hidden');
 
-    renderWordInfo();
-    renderSidebar();
+    if (Number.isInteger(target)) {
+      state.search = el.searchInput.value = '';
+      state.filter = 'all';
+      el.filterRow.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+    }
+    selectWord(Number.isInteger(target) ? target : state.currentIdx);
     resizeCanvas();
-    state.elapsed = 0;
-    startPlayback();
   } else if (newMode === 'quiz') {
-    el.mainLayout.classList.add('full-width');
-    el.sidebar.classList.add('hidden-mode');
-    el.openDrawerBtn.style.display = 'none';
-    el.stageCol.classList.remove('hidden');
-    el.contextExplorerCol.classList.add('hidden');
-
     el.quizHud.classList.remove('hidden');
     el.studyHeader.classList.add('hidden');
     el.quizHeader.classList.remove('hidden');
@@ -697,28 +876,47 @@ function switchMode(newMode) {
     el.studyInfoGrid.classList.add('hidden');
     el.studyCtxCard.classList.add('hidden');
 
-    startQuizRound();
+    el.quizScopeSeg.querySelectorAll('[data-qscope]').forEach(b =>
+      b.classList.toggle('active', !Array.isArray(target) && b.dataset.qscope === quiz.scope));
+    startQuizRound(Array.isArray(target) ? target : null);
   } else if (newMode === 'context') {
-    el.mainLayout.classList.add('full-width');
-    el.sidebar.classList.add('hidden-mode');
-    el.openDrawerBtn.style.display = 'none';
-    el.stageCol.classList.add('hidden');
-    el.contextExplorerCol.classList.remove('hidden');
     renderContextExplorer();
   }
+}
+
+function updateDrawerAccessibility() {
+  const open = el.sidebar.classList.contains('open');
+  const mobile = window.innerWidth <= 1020;
+  el.openDrawerBtn.setAttribute('aria-expanded', String(mobile && open));
+  el.sidebar.inert = mobile && !open;
 }
 
 function closeDrawer() {
   el.sidebar.classList.remove('open');
   el.drawerBackdrop.classList.remove('open');
+  updateDrawerAccessibility();
 }
 
 // ============================================================
 // Event Listeners
 // ============================================================
 el.themeToggleBtn.addEventListener('click', () => applyTheme(!isDarkMode, true));
-el.mascotBtn.addEventListener('click', () => { playSfx('pop'); triggerMascot('poke', 'anim-bounce'); });
-el.brandOwlBtn.addEventListener('click', () => { playSfx('pop'); triggerMascot('poke', 'anim-wiggle'); });
+el.brandOwlBtn.addEventListener('click', () => { switchMode('home'); el.mainLayout.focus(); window.scrollTo?.(0,0); });
+el.unitLibrary.addEventListener('click', event => {
+  const button = event.target.closest('[data-lesson-unit]');
+  if (!button) return;
+  const start = (Number(button.dataset.lessonUnit) - 1) * 50;
+  const group = WORDS.slice(start, start + 50);
+  const offset = group.findIndex(word => !masteredSet.has(word.id));
+  switchMode('study', start + Math.max(0, offset));
+  el.mainLayout.focus();
+  window.scrollTo?.(0, 0);
+});
+el.homeReview.addEventListener('click', () => {
+  quiz.scope = 'due';
+  switchMode('quiz');
+  el.mainLayout.focus();
+});
 
 el.modeTabs.addEventListener('click', e => {
   const btn = e.target.closest('.mode-tab');
@@ -733,8 +931,16 @@ el.wordList.addEventListener('click', e => {
   const id = Number(item.dataset.id);
   const idx = WORDS.findIndex(w => w.id === id);
   if (idx !== -1) {
+    const keyboardSelection = e.detail === 0;
     selectWord(idx, true);
-    closeDrawer();
+    // Selecting a word rebuilds the list: restore focus for keyboard users.
+    if (keyboardSelection && !el.sidebar.classList.contains('open')) {
+      el.wordList.querySelector('.word-item.active .word-select')?.focus({ preventScroll: true });
+    }
+    if (el.sidebar.classList.contains('open')) {
+      closeDrawer();
+      if (keyboardSelection) el.openDrawerBtn.focus();
+    }
   }
 });
 
@@ -767,6 +973,8 @@ el.speakBtn.addEventListener('click', () => speakText(WORDS[state.currentIdx].wo
 function toggleMasteredFor(wordId) {
   let added = false;
   if (masteredSet.has(wordId)) {
+    // Persist the migrated reward history before removing legacy mastery.
+    saveReviewData();
     masteredSet.delete(wordId);
   } else {
     masteredSet.add(wordId);
@@ -774,11 +982,15 @@ function toggleMasteredFor(wordId) {
   }
   saveMastered();
   el.masteredCount.textContent = `已掌握 ${masteredSet.size} / ${WORDS.length}`;
+  notifyAction(`${WORDS.find(w => w.id === wordId).word} · ${added ? '已标记掌握' : '已移回未掌握词表'}`);
   if (added) {
     playSfx('ok');
-    addXp(10);
+    if (!reviewData.masteryRewards.includes(wordId)) {
+      reviewData.masteryRewards.push(wordId);
+      saveReviewData();
+      addXp(10);
+    }
     launchConfetti(32);
-    triggerMascot('master', 'anim-bounce');
   }
   if (state.mode === 'study') { renderWordInfo(); renderSidebar(); }
   else if (state.mode === 'quiz') {
@@ -789,6 +1001,7 @@ function toggleMasteredFor(wordId) {
 }
 
 el.masterBtn.addEventListener('click', () => toggleMasteredFor(WORDS[state.currentIdx].id));
+document.getElementById('studyRecall').addEventListener('click', () => window.recallPractice.open(WORDS[state.currentIdx], 0, 'study'));
 el.quizFbMasterBtn.addEventListener('click', () => toggleMasteredFor(getCurrentWordObj().id));
 el.quizFbSpeakBtn.addEventListener('click', () => speakText(getCurrentWordObj().word));
 
@@ -804,14 +1017,21 @@ el.toggleZhBtn.addEventListener('click', () => { state.hideZh = !state.hideZh; r
 el.expToggleZhBtn.addEventListener('click', () => { state.hideZh = !state.hideZh; renderContextExplorer(); });
 
 document.addEventListener('click', e => {
+  const check = e.target.closest('.context-recall');
+  if (check) {
+    const word = WORDS.find(item => item.id === Number(check.dataset.id));
+    if (word) window.recallPractice.open(word, Number(check.dataset.sample), 'context');
+    return;
+  }
   const spk = e.target.closest('.ctx-speak-btn');
   if (spk) { speakText(spk.dataset.text); return; }
   const jmp = e.target.closest('.exp-jump-btn');
   if (jmp) {
     const idx = WORDS.findIndex(w => w.id === Number(jmp.dataset.id));
     if (idx !== -1) {
-      state.currentIdx = idx;
-      switchMode('study');
+      switchMode('study', idx);
+      el.mainLayout.focus();
+      window.scrollTo?.(0, 0);
     }
   }
 });
@@ -830,8 +1050,9 @@ el.unitTabs.addEventListener('click', e => {
 });
 
 el.expLoadMoreBtn.addEventListener('click', () => {
+  const previousLimit = state.expLimit;
   state.expLimit += 30;
-  renderContextExplorer();
+  renderContextExplorer(previousLimit);
 });
 
 el.expRegRow.addEventListener('click', e => {
@@ -854,7 +1075,7 @@ el.quizOptions.addEventListener('click', e => {
 function submitSpelling() {
   if (quiz.revealed) return;
   const val = el.spellInput.value.trim().toLowerCase();
-  if (!val) return;
+  if (!val) { notifyAction('请先输入你猜的英文单词。'); el.spellInput.focus(); return; }
   const target = getCurrentWordObj();
   revealQuizAnswer(val === target.word.toLowerCase());
 }
@@ -876,6 +1097,7 @@ el.quizHintBtn.addEventListener('click', () => {
 });
 
 el.quizReplayBtn.addEventListener('click', () => { state.elapsed = 0; startPlayback(); });
+el.quizPlayPauseBtn.addEventListener('click', () => state.isPlaying ? pausePlayback() : startPlayback());
 
 el.quizNextBtn.addEventListener('click', () => {
   if (quiz.qIdx + 1 >= quiz.queue.length) showQuizSummary();
@@ -907,11 +1129,14 @@ el.restartQuizBtn.addEventListener('click', () => startQuizRound());
 el.retryWrongBtn.addEventListener('click', () => startQuizRound([...quiz.wrongIds]));
 el.backToStudyBtn.addEventListener('click', () => switchMode('study'));
 
-el.openDrawerBtn.addEventListener('click', () => { el.sidebar.classList.add('open'); el.drawerBackdrop.classList.add('open'); });
+el.openDrawerBtn.addEventListener('click', () => { el.sidebar.classList.add('open'); el.drawerBackdrop.classList.add('open'); updateDrawerAccessibility(); });
 el.drawerBackdrop.addEventListener('click', closeDrawer);
 
 window.addEventListener('keydown', e => {
-  if (document.activeElement === el.searchInput || document.activeElement === el.expSearchInput || document.activeElement === el.spellInput) return;
+  if (document.querySelector('dialog[open]')) return;
+  if (e.key === 'Escape' && el.sidebar.classList.contains('open')) { closeDrawer(); el.openDrawerBtn.focus(); return; }
+  const target = e.target;
+  if (target && (target.isContentEditable || target.closest?.('input, textarea, select, button, a, [contenteditable="true"]'))) return;
   if (e.key === 'd' || e.key === 'D') {
     e.preventDefault();
     applyTheme(!isDarkMode, true);
@@ -935,13 +1160,25 @@ window.addEventListener('keydown', e => {
   }
 });
 
-window.addEventListener('resize', resizeCanvas);
+window.addEventListener('resize', () => { updateDrawerAccessibility(); resizeCanvas(); });
+window.addEventListener('hashchange', openAddress);
+document.querySelector('.skip-link')?.addEventListener('click', event => {
+  event.preventDefault();
+  el.mainLayout.focus();
+});
+document.addEventListener('visibilitychange', () => {
+  // Do not advance words while the learner is away. Resume explicitly on return.
+  if (document.hidden) pausePlayback();
+});
+updateDrawerAccessibility();
 
-// Init
+// Honour direct links and keep the last studied word ready on the homepage.
+try {
+  const saved = Number(localStorage.getItem(STUDY_POSITION_KEY));
+  const index = WORDS.findIndex(word => word.id === saved);
+  if (index >= 0) state.currentIdx = index;
+} catch {}
 if (el.topXpNum) el.topXpNum.textContent = duoStats.xp;
-if (el.topStreakNum) el.topStreakNum.textContent = duoStats.streak;
+if (el.topStreakNum) el.topStreakNum.textContent = visibleStudyStreak();
 applyTheme(isDarkMode, false);
-renderWordInfo();
-renderSidebar();
-resizeCanvas();
-startPlayback();
+openAddress();
